@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { base, resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { kindIconName, kindTextClass, statusIconName } from '$lib/activity-style';
 	import { fitness } from '$lib/app-state.svelte';
@@ -10,7 +10,7 @@
 	import WeekCalendar from '$lib/components/WeekCalendar.svelte';
 	import SamplePlanList from '$lib/components/SamplePlanList.svelte';
 	import { track } from '$lib/analytics';
-	import { KOFI_URL, starterPlans } from '$lib/samples';
+	import { APP_NAME, KOFI_URL, starterPlans } from '$lib/samples';
 	import { activityPreview } from '$lib/metrics';
 	import {
 		cloneActivityAsAdhoc,
@@ -54,6 +54,37 @@
 	let planError = $state<string | null>(null);
 	let pressTimer: ReturnType<typeof setTimeout> | undefined;
 	let suppressClick = $state(false);
+	let shareNote = $state<string | null>(null);
+	let shareTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function appShareUrl(): string {
+		const path = base ? `${base}/` : '/';
+		return new URL(path, window.location.origin).href;
+	}
+
+	async function shareApp() {
+		const url = appShareUrl();
+		if (typeof navigator.share === 'function') {
+			try {
+				await navigator.share({ title: APP_NAME, url });
+				track('app_share', { method: 'native', surface: 'week' });
+				return;
+			} catch (error) {
+				if (error instanceof DOMException && error.name === 'AbortError') return;
+			}
+		}
+		try {
+			await navigator.clipboard.writeText(url);
+			shareNote = 'Link copied';
+			track('app_share', { method: 'copy', surface: 'week' });
+		} catch {
+			shareNote = 'Could not copy the link';
+		}
+		if (shareTimer) clearTimeout(shareTimer);
+		shareTimer = setTimeout(() => {
+			shareNote = null;
+		}, 2000);
+	}
 
 	const selectedWeekday = $derived.by(() => {
 		if (selected) return selected;
@@ -263,16 +294,28 @@
 		</ol>
 	{/if}
 
-	<p class="mt-auto pt-10 pb-2 text-center text-sm leading-6 text-zinc-500">
-		If this helps your training,
-		<a
-			class="text-lime-300 underline"
-			href={KOFI_URL}
-			target="_blank"
-			rel="noreferrer"
-			onclick={() => track('coffee_click', { surface: 'week' })}>buy us a coffee</a
-		>.
-	</p>
+	<div
+		class="mt-auto flex flex-col items-center pt-10 pb-2 text-center text-sm leading-6 text-zinc-500"
+	>
+		<p>
+			If this helps your training,
+			<a
+				class="text-lime-300 underline"
+				href={KOFI_URL}
+				target="_blank"
+				rel="noreferrer"
+				onclick={() => track('coffee_click', { surface: 'week' })}>buy us a coffee</a
+			>.
+		</p>
+		<button
+			type="button"
+			class="mt-2 inline-flex items-center gap-1.5 text-lime-300"
+			onclick={() => void shareApp()}
+		>
+			<Icon name="share" class="h-4 w-4" />
+			<span class="underline" aria-live="polite">{shareNote ?? 'Share it with a friend'}</span>
+		</button>
+	</div>
 </div>
 
 {#if picking}
