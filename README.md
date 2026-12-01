@@ -69,7 +69,7 @@ Market-test usage uses [GoatCounter](https://www.goatcounter.com/) — free for 
    `app_open`, `getting_started_open`, `plan_load`, `plan_import`, `plan_export`,
    `session_open`, `exercise_open`, `set_complete`, `session_complete`,
    `session_skip`, `activities_view`, `mobility_auto_start`, `keypad_last`,
-   `exercise_target_save`, `logs_import`, `logs_export`, `coffee_click`, `theme_change`.
+   `exercise_target_save`, `logs_import`, `logs_export`, `coffee_click`, `app_share`, `theme_change`.
 
 Coarse props (kind, mode, theme, etc.) are sent as the event title (`key=value …`), not as workout data.
 
